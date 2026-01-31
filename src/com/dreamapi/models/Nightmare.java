@@ -20,8 +20,6 @@ public class Nightmare extends DreamBase {
 
     //overriding abstract methods
 
-
-
     @Override
     public String analyzeMood(){
         if (fearLevel >= 8) {
@@ -93,6 +91,7 @@ public class Nightmare extends DreamBase {
     public void setFearLevel(int fearLevel) {
         this.fearLevel = fearLevel;
     }
+
 
     //nightmare specific methods
     //determines if this is  severe nightmare requiring attention

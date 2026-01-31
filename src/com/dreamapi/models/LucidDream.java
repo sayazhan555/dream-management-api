@@ -102,7 +102,7 @@ public class LucidDream extends DreamBase {
 
     //getters and setters
 
-    public int getControlLevel(){
+    public int   getControlLevel(){
         return controlLevel;
     }
 

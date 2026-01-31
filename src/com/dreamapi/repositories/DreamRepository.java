@@ -1,5 +1,7 @@
 package com.dreamapi.repositories;
 
+import com.dreamapi.repositories.interfaces.DreamRepositoryInterface;
+
 import com.dreamapi.exceptions.DatabaseOperationException;
 import com.dreamapi.exceptions.ResourceNotFoundException;
 import com.dreamapi.models.DreamBase;
@@ -12,9 +14,11 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
-// Repository for Dream CRUD operations using JDBC
-public class DreamRepository {
+public class DreamRepository implements DreamRepositoryInterface {
+    // Repository for Dream CRUD operations using JDBC
 
+
+    @Override
     //Create - insert new dream into database
     public void create(DreamBase dream) throws DatabaseOperationException {
         String sql = "INSERT INTO dreams (dream_type, title, description, dream_date, " +
@@ -55,16 +59,15 @@ public class DreamRepository {
             throw new DatabaseOperationException("Failed to create dream: " + e.getMessage(), e);
         }
     }
-
-
+    @Override
     //READ ALL - Getting all dreams from database
-    public List<DreamBase> getAll() throws DatabaseOperationException{
+    public List<DreamBase> getAll() throws DatabaseOperationException {
         List<DreamBase> dreams = new ArrayList<>();
         String sql = "SELECT * FROM dreams ORDER BY dream_date ASC ";
 
-        try(Connection conn = DatabaseConnection.getConnection();
-        PreparedStatement pstmt = conn.prepareStatement(sql);
-        ResultSet rs = pstmt.executeQuery()) {
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql);
+             ResultSet rs = pstmt.executeQuery()) {
 
             while (rs.next()) {
                 DreamBase dream = mapResultSetToDream(rs);
@@ -79,8 +82,10 @@ public class DreamRepository {
 
     }
 
+
+    @Override
     // READ BY ID - Get dream by ID
-    public DreamBase getById(int id) throws DatabaseOperationException, ResourceNotFoundException {
+    public DreamBase getById(Integer id) throws DatabaseOperationException, ResourceNotFoundException {
         String sql = "SELECT * FROM dreams WHERE dream_id = ?";
 
         try (Connection conn = DatabaseConnection.getConnection();
@@ -101,14 +106,15 @@ public class DreamRepository {
         }
     }
 
+    @Override
     //UPDATE - Update existing dream
-    public void update (int id, DreamBase dream) throws DatabaseOperationException, ResourceNotFoundException{
+    public void update(Integer id, DreamBase dream) throws DatabaseOperationException, ResourceNotFoundException {
         String sql = "Update dreams SET title = ? , description = ?, dream_date = ?," +
                 "duration_minutes = ?, mood_score = ?, fear_level = ?," +
                 "control_level = ?, awareness_level = ? WHERE dream_id = ?";
 
-        try(Connection conn = DatabaseConnection.getConnection();
-        PreparedStatement pstmt = conn.prepareStatement(sql)) {
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
             pstmt.setString(1, dream.getTitle());
             pstmt.setString(2, dream.getDescription());
@@ -136,7 +142,7 @@ public class DreamRepository {
 
             int rowsAffected = pstmt.executeUpdate();
 
-            if (rowsAffected == 0 ) {
+            if (rowsAffected == 0) {
                 throw new ResourceNotFoundException("Dream with ID " + id + " not found");
             }
 
@@ -146,19 +152,21 @@ public class DreamRepository {
 
     }
 
+
+    @Override
     //DELETE - Delete dream by ID
-    public void delete(int id) throws DatabaseOperationException, ResourceNotFoundException {
+    public void delete(Integer id) throws DatabaseOperationException, ResourceNotFoundException {
         String sql = "DELETE FROM dreams WHERE dream_id = ?";
 
         try (Connection conn = DatabaseConnection.getConnection();
-        PreparedStatement pstmt = conn.prepareStatement(sql)) {
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
 
             pstmt.setInt(1, id);
 
             int rowsAffected = pstmt.executeUpdate();
 
-            if (rowsAffected==0) {
+            if (rowsAffected == 0) {
                 throw new ResourceNotFoundException("Dream with ID " + id + " not found");
             }
         } catch (SQLException e) {
@@ -182,7 +190,7 @@ public class DreamRepository {
 
         if ("NIGHTMARE".equals(dreamType)) {
             int fearLevel = rs.getInt("fear_level");
-            dream = new Nightmare (title, description, dreamDate, durationMinutes, moodScore, fearLevel);
+            dream = new Nightmare(title, description, dreamDate, durationMinutes, moodScore, fearLevel);
         } else {
             int controlLevel = rs.getInt("control_level");
             int awarenessLevel = rs.getInt("awareness_level");
@@ -192,5 +200,4 @@ public class DreamRepository {
         dream.setId(id);
         return dream;
     }
-
 }

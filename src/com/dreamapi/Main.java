@@ -2,9 +2,11 @@ package com.dreamapi;
 
 import com.dreamapi.models.*;
 import com.dreamapi.services.DreamService;
+import com.dreamapi.controller.DreamController;
 import com.dreamapi.utils.DatabaseConnection;
 import com.dreamapi.exceptions.*;
-
+import com.dreamapi.utils.SortingUtils;
+import com.dreamapi.utils.ReflectionUtils;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
@@ -25,6 +27,7 @@ public class Main {
         }
 
         DreamService service = new DreamService();
+        DreamController controller = new DreamController(service);
 
         // CONTROL FLAGS - Set to false to skip creating/deleting
         boolean CREATE_NEW_DREAMS = false;  // Set to true only on first run
@@ -32,36 +35,45 @@ public class Main {
 
         // DEMONSTRATION 1: Create Nightmares
         if (CREATE_NEW_DREAMS) {
-            demonstrateNightmareCreation(service);
+            demonstrateNightmareCreation(controller);
         }
 
         // DEMONSTRATION 2: Create Lucid Dreams
         if (CREATE_NEW_DREAMS) {
-            demonstrateLucidDreamCreation(service);
+            demonstrateLucidDreamCreation(controller);
         }
 
         // DEMONSTRATION 3: Polymorphism
-        demonstratePolymorphism(service);
+        demonstratePolymorphism(controller);
 
         // DEMONSTRATION 4: Validation & Error Handling (always safe to run)
-        demonstrateValidation(service);
+        demonstrateValidation(controller);
 
         // DEMONSTRATION 5: CRUD Operations (UPDATE & DELETE)
-        demonstrateCRUD(service, ALLOW_DELETE);
+        demonstrateCRUD(controller, ALLOW_DELETE);
 
         // DEMONSTRATION 6: Composition (Characters)
-        demonstrateComposition(service);
+        demonstrateComposition(controller);
 
         // DEMONSTRATION 7: Analytics & Interfaces
-        demonstrateAnalytics(service);
+        demonstrateAnalytics(controller);
+
+        demonstrateLambdas(controller);
+        demonstrateReflection(controller);
+
+        demonstrateInterfaceFeatures(controller);
+
 
         System.out.println("\n" + "=".repeat(50));
         System.out.println("DEMONSTRATION COMPLETED!");
         System.out.println("=".repeat(50));
+
+
+
     }
 
     // ==================== DEMO 1: Create Nightmares ====================
-    private static void demonstrateNightmareCreation(DreamService service) {
+    private static void demonstrateNightmareCreation(DreamController controller) {
         System.out.println("\n2. CREATING NIGHTMARES");
         System.out.println("=".repeat(50));
 
@@ -81,7 +93,7 @@ public class Main {
             nightmare1.addCharacter(new DreamCharacter("Dream Self", CharacterRole.PROTAGONIST));
             nightmare1.addCharacter(new DreamCharacter("Lost Child", CharacterRole.OBSERVER));
 
-            service.createDream(nightmare1);
+            controller.createDream(nightmare1);
             System.out.println("Created: " + nightmare1);
             System.out.println("   Fear Category: " + nightmare1.getFearCategory());
             System.out.println("   Is Severe? " + nightmare1.isSevere());
@@ -96,7 +108,7 @@ public class Main {
                     9
             );
 
-            service.createDream(nightmare2);
+            controller.createDream(nightmare2);
             System.out.println("Created: " + nightmare2);
 
         } catch (Exception e) {
@@ -105,7 +117,7 @@ public class Main {
     }
 
     // ==================== DEMO 2: Create Lucid Dreams ====================
-    private static void demonstrateLucidDreamCreation(DreamService service) {
+    private static void demonstrateLucidDreamCreation(DreamController controller) {
         System.out.println("\n3. CREATING LUCID DREAMS");
         System.out.println("=".repeat(50));
 
@@ -125,7 +137,7 @@ public class Main {
             lucid1.addCharacter(new DreamCharacter("Dream Self", CharacterRole.PROTAGONIST));
             lucid1.addCharacter(new DreamCharacter("Dolphin Guide", CharacterRole.GUIDE));
 
-            service.createDream(lucid1);
+            controller.createDream(lucid1);
             System.out.println("Created: " + lucid1);
             System.out.println("   Category: " + lucid1.getLucidityCategory());
             System.out.println("   Score: " + lucid1.getLucidityScore());
@@ -141,7 +153,7 @@ public class Main {
                     10
             );
 
-            service.createDream(lucid2);
+            controller.createDream(lucid2);
             System.out.println("Created: " + lucid2);
 
         } catch (Exception e) {
@@ -150,12 +162,12 @@ public class Main {
     }
 
     // ==================== DEMO 3: Polymorphism ====================
-    private static void demonstratePolymorphism(DreamService service) {
+    private static void demonstratePolymorphism(DreamController controller) {
         System.out.println("\n4. DEMONSTRATING POLYMORPHISM");
         System.out.println("=".repeat(50));
 
         try {
-            List<DreamBase> allDreams = service.getAllDreams();
+            List<DreamBase> allDreams = controller.getAllDreams();
 
             System.out.println("\nPolymorphic method calls (same method, different behavior):\n");
 
@@ -174,7 +186,7 @@ public class Main {
     }
 
     // ==================== DEMO 4: Validation & Error Handling ====================
-    private static void demonstrateValidation(DreamService service) {
+    private static void demonstrateValidation(DreamController controller) {
         System.out.println("\n5. DEMONSTRATING VALIDATION & ERROR HANDLING");
         System.out.println("=".repeat(50));
 
@@ -188,7 +200,7 @@ public class Main {
             invalid1.setMoodScore(5);
             invalid1.setFearLevel(7);
 
-            service.createDream(invalid1);
+            controller.createDream(invalid1);
 
         } catch (InvalidInputException e) {
             System.out.println("Caught InvalidInputException: " + e.getMessage());
@@ -206,7 +218,7 @@ public class Main {
             invalid2.setMoodScore(5);
             invalid2.setFearLevel(7);
 
-            service.createDream(invalid2);
+            controller.createDream(invalid2);
 
         } catch (InvalidInputException e) {
             System.out.println("Caught InvalidInputException: " + e.getMessage());
@@ -226,7 +238,7 @@ public class Main {
                     8
             );
 
-            service.createDream(duplicate);
+            controller.createDream(duplicate);
 
         } catch (DuplicateResourceException e) {
             System.out.println("Caught DuplicateResourceException: " + e.getMessage());
@@ -244,7 +256,7 @@ public class Main {
             invalid3.setMoodScore(5);
             invalid3.setFearLevel(15);  // Invalid! > 10
 
-            service.createDream(invalid3);
+            controller.createDream(invalid3);
 
         } catch (InvalidInputException e) {
             System.out.println("Caught InvalidInputException: " + e.getMessage());
@@ -254,14 +266,14 @@ public class Main {
     }
 
     // ==================== DEMO 5: CRUD Operations ====================
-    private static void demonstrateCRUD(DreamService service, boolean allowDelete) {
+    private static void demonstrateCRUD(DreamController controller, boolean allowDelete) {
         System.out.println("\n6. DEMONSTRATING CRUD OPERATIONS (UPDATE & DELETE)");
         System.out.println("=".repeat(50));
 
         try {
             // READ - Get all dreams first
             System.out.println("\nREAD - Getting all dreams from database...");
-            List<DreamBase> allDreams = service.getAllDreams();
+            List<DreamBase> allDreams = controller.getAllDreams();
             System.out.println("   Total dreams in database: " + allDreams.size());
 
             if (allDreams.isEmpty()) {
@@ -309,12 +321,12 @@ public class Main {
             }
 
             // Perform update
-            service.updateDream(updateId, dreamToUpdate);
+            controller.updateDream(updateId, dreamToUpdate);
             System.out.println("\n   Dream ID " + updateId + " updated successfully!");
 
             // READ BY ID - Verify the update
             System.out.println("\n   Fetching updated dream to verify changes...");
-            DreamBase updatedDream = service.getDreamById(updateId);
+            DreamBase updatedDream = controller.getDreamById(updateId);
 
             System.out.println("   After Update:");
             System.out.println("     ID: " + updatedDream.getId());
@@ -343,13 +355,13 @@ public class Main {
                 System.out.println("     Type: " + dreamToDelete.getDreamType());
 
                 // Perform deletion
-                service.deleteDream(deleteId);
+                controller.deleteDream(deleteId);
                 System.out.println("\n   ✓ Dream ID " + deleteId + " deleted successfully!");
 
                 // Verify deletion
                 System.out.println("\n   Verifying deletion...");
                 try {
-                    service.getDreamById(deleteId);
+                    controller.getDreamById(deleteId);
                     System.out.println("   ✗ Error: Dream still exists!");
                 } catch (ResourceNotFoundException e) {
                     System.out.println("   ✓ Confirmed: Dream no longer exists in database");
@@ -357,7 +369,7 @@ public class Main {
                 }
 
                 // Show updated count
-                List<DreamBase> remainingDreams = service.getAllDreams();
+                List<DreamBase> remainingDreams = controller.getAllDreams();
                 System.out.println("\n   Remaining dreams in database: " + remainingDreams.size());
 
             } else if (!allowDelete) {
@@ -375,12 +387,12 @@ public class Main {
     }
 
     // ==================== DEMO 6: Composition ====================
-    private static void demonstrateComposition(DreamService service) {
+    private static void demonstrateComposition(DreamController controller) {
         System.out.println("\n7. DEMONSTRATING COMPOSITION (Dream + Characters)");
         System.out.println("=".repeat(50));
 
         try {
-            List<DreamBase> allDreams = service.getAllDreams();
+            List<DreamBase> allDreams = controller.getAllDreams();
 
             if (!allDreams.isEmpty()) {
                 DreamBase dream = allDreams.stream()
@@ -388,7 +400,7 @@ public class Main {
                         .findFirst()
                         .orElse(allDreams.get(0));
 
-                DreamBase fullDream = service.getDreamById(dream.getId());
+                DreamBase fullDream = controller.getDreamById(dream.getId());
 
                 System.out.println("\nDream: " + fullDream.getTitle());
                 System.out.println("Characters in this dream:");
@@ -409,12 +421,12 @@ public class Main {
     }
 
     // ==================== DEMO 7: Analytics & Interfaces ====================
-    private static void demonstrateAnalytics(DreamService service) {
+    private static void demonstrateAnalytics(DreamController controller) {
         System.out.println("\n8. DEMONSTRATING INTERFACES (Analyzable)");
         System.out.println("=".repeat(50));
 
         try {
-            List<DreamBase> allDreams = service.getAllDreams();
+            List<DreamBase> allDreams = controller.getAllDreams();
 
             if (!allDreams.isEmpty()) {
                 DreamBase dream = allDreams.get(0);
@@ -433,4 +445,84 @@ public class Main {
             System.err.println("✗ Error: " + e.getMessage());
         }
     }
+
+
+    private static void demonstrateLambdas(DreamController controller) {
+        System.out.println("\n9. DEMONSTRATING LAMBDAS");
+        try {
+            List<DreamBase> allDreams = controller.getAllDreams();
+            SortingUtils.sortDreamsByIntensityDesc(allDreams);
+
+            allDreams.stream()
+                    .limit(3)
+                    .forEach(d ->
+                            System.out.println(d.getTitle() + " | intensity=" + d.calculateIntensity())
+                    );
+        } catch (Exception e) {
+            System.err.println("✗ Error: " + e.getMessage());
+        }
+    }
+
+    private static void demonstrateReflection(DreamController controller) {
+        System.out.println("\n10. DEMONSTRATING REFLECTION");
+        try {
+            List<DreamBase> allDreams = controller.getAllDreams();
+            if (!allDreams.isEmpty()) {
+                DreamBase sample = allDreams.get(0);
+                ReflectionUtils.printClassInfo(sample);
+                Object title = ReflectionUtils.readPrivateField(sample, "title");
+                System.out.println("Read private field 'title': " + title);
+            }
+        } catch (Exception e) {
+            System.err.println("✗ Error: " + e.getMessage());
+        }
+    }
+
+
+    private static void demonstrateInterfaceFeatures(DreamController controller) {
+        System.out.println("\n11. DEMONSTRATING INTERFACE DEFAULT & STATIC METHODS");
+        System.out.println("=".repeat(50));
+
+        try {
+            // === STATIC METHOD DEMO ===
+            System.out.println("\nSTATIC method: Validatable.isNullOrBlank()");
+            System.out.println("  isNullOrBlank(null): " + Validatable.isNullOrBlank(null));
+            System.out.println("  isNullOrBlank(\"\"): " + Validatable.isNullOrBlank(""));
+            System.out.println("  isNullOrBlank(\"  \"): " + Validatable.isNullOrBlank("  "));
+            System.out.println("  isNullOrBlank(\"Valid\"): " + Validatable.isNullOrBlank("Valid"));
+
+            // === DEFAULT METHOD DEMO ===
+            System.out.println("\nDEFAULT method: validate()");
+            System.out.println("Creating invalid dream (empty title)...");
+
+            Nightmare invalid = new Nightmare();
+            invalid.setTitle("");  // Invalid!
+            invalid.setDreamDate(LocalDateTime.now());
+            invalid.setDurationMinutes(45);
+            invalid.setMoodScore(5);
+            invalid.setFearLevel(7);
+
+            try {
+                invalid.validate();  // ← DEFAULT method call
+                System.out.println("  ✗ Validation passed (unexpected!)");
+            } catch (InvalidInputException e) {
+                System.out.println("  ✓ Validation failed as expected");
+                System.out.println("  Error message: " + e.getMessage());
+            }
+
+            // Validate a real dream
+            System.out.println("\nValidating existing dream from database...");
+            List<DreamBase> dreams = controller.getAllDreams();
+            if (!dreams.isEmpty()) {
+                DreamBase validDream = dreams.get(0);
+                validDream.validate();  // ← Should not throw
+                System.out.println("  ✓ Dream '" + validDream.getTitle() + "' passed validation");
+            }
+
+        } catch (Exception e) {
+            System.err.println("Error: " + e.getMessage());
+        }
+    }
+
+
 }

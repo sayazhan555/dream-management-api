@@ -1,5 +1,6 @@
 package com.dreamapi.repositories;
 
+
 import com.dreamapi.models.DreamCharacter;
 import com.dreamapi.models.CharacterRole;
 import com.dreamapi.exceptions.DatabaseOperationException;
@@ -10,8 +11,11 @@ import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
 
-public class DreamCharacterRepository {
+import com.dreamapi.repositories.interfaces.DreamCharacterRepositoryInterface;
 
+public class DreamCharacterRepository implements DreamCharacterRepositoryInterface {
+
+    @Override
     public void create(DreamCharacter character) throws DatabaseOperationException {
         String sql = "INSERT INTO dream_characters (dream_id, name, role, appearance_count, significance) " +
                 "VALUES (?, ?, ?, ?, ?) RETURNING id";
@@ -36,8 +40,9 @@ public class DreamCharacterRepository {
         }
     }
 
+    @Override
     //READ ALL BY DREAM ID - Get all characters for a specific dream
-public List<DreamCharacter> getAllByDreamId(int dreamId) throws DatabaseOperationException {
+    public List<DreamCharacter> getAllByDreamId(int dreamId) throws DatabaseOperationException {
     List <DreamCharacter> characters = new ArrayList<>();
     String sql = "SELECT * FROM dream_characters WHERE dream_id = ?  ORDER BY id";
 
@@ -48,7 +53,7 @@ public List<DreamCharacter> getAllByDreamId(int dreamId) throws DatabaseOperatio
         pstmt.setInt(1, dreamId);
 
 
-        try (ResultSet rs =pstmt.executeQuery()) {
+        try (ResultSet rs = pstmt.executeQuery()) {
             while (rs.next()) {
                 DreamCharacter character = mapResultSetToCharacter(rs);
                 characters.add(character);
@@ -59,9 +64,10 @@ public List<DreamCharacter> getAllByDreamId(int dreamId) throws DatabaseOperatio
     }
     return characters;
 
-}
+    }
 
-public DreamCharacter getById(int id) throws DatabaseOperationException, ResourceNotFoundException {
+    @Override
+    public DreamCharacter getById(Integer id) throws DatabaseOperationException, ResourceNotFoundException {
     String sql = "SELECT * FROM dream_characters WHERE id = ?";
 
     try (Connection conn = DatabaseConnection.getConnection();
@@ -82,7 +88,8 @@ public DreamCharacter getById(int id) throws DatabaseOperationException, Resourc
     }
 }
 
-public void update(int id, DreamCharacter character) throws DatabaseOperationException, ResourceNotFoundException {
+@Override
+public void update(Integer id, DreamCharacter character) throws DatabaseOperationException, ResourceNotFoundException {
     String sql = "UPDATE dream_characters SET name = ?, role = ?, " +
             "appearance_count = ?, significance = ? WHERE id = ?";
 
@@ -106,7 +113,8 @@ public void update(int id, DreamCharacter character) throws DatabaseOperationExc
     }
 }
 
-public void delete(int id) throws DatabaseOperationException, ResourceNotFoundException {
+
+public void delete(Integer id) throws DatabaseOperationException, ResourceNotFoundException {
     String sql = "DELETE FROM dream_characters WHERE id = ?";
 
     try (Connection conn = DatabaseConnection.getConnection();
@@ -125,8 +133,30 @@ public void delete(int id) throws DatabaseOperationException, ResourceNotFoundEx
     }
 }
 
-//Helper method - Map ResultSet to DreamCharacter
-private DreamCharacter mapResultSetToCharacter(ResultSet rs) throws SQLException {
+    @Override
+    public List<DreamCharacter> getAll() throws DatabaseOperationException {
+        List<DreamCharacter> characters = new ArrayList<>();
+        String sql = "SELECT * FROM dream_characters ORDER BY id";
+
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql);
+             ResultSet rs = pstmt.executeQuery()) {
+
+            while (rs.next()) {
+                DreamCharacter character = mapResultSetToCharacter(rs);
+                characters.add(character);
+            }
+
+        } catch (SQLException e) {
+            throw new DatabaseOperationException("Failed to get all characters: " + e.getMessage(), e);
+        }
+
+        return characters;
+    }
+
+
+    //Helper method - Map ResultSet to DreamCharacter
+    private DreamCharacter mapResultSetToCharacter(ResultSet rs) throws SQLException {
     int id = rs.getInt("id");
     int dreamId = rs.getInt("dream_id");
     String name = rs.getString("name");

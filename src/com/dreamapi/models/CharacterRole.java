@@ -4,7 +4,7 @@ package com.dreamapi.models;
  * Matches the database CHECK constraint
  */
 public enum CharacterRole {
-    PROTAGONIST,    // Main character (often the dreamer)
+    PROTAGONIST,    // Main.java character (often the dreamer)
     ANTAGONIST,     // Opposing force/villain
     GUIDE,          // Helpful character providing guidance
     OBSERVER,       // Passive character just watching
@@ -16,7 +16,7 @@ public enum CharacterRole {
     public String getDescription() {
         switch (this) {
             case PROTAGONIST:
-                return "Main character in the dream";
+                return "Main.java character in the dream";
             case ANTAGONIST:
                 return "Opposing force or villain";
             case GUIDE:

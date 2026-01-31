@@ -99,10 +99,14 @@ public abstract class DreamBase implements Validatable, Analyzable {
     }
 
 
+    @Override
     public String getValidationError() {
-
-        if (title == null || title.trim().isEmpty()) {
+        // STATIC method from Validatable
+        if (Validatable.isNullOrBlank(title)) {
             return "Dream title cannot be empty";
+        }
+        if (dreamDate == null) {
+            return "Dream date is required";
         }
         if (durationMinutes <= 0) {
             return "Duration must be positive";
@@ -113,15 +117,16 @@ public abstract class DreamBase implements Validatable, Analyzable {
         if (moodScore < 1 || moodScore > 10) {
             return "Mood score must be between 1 and 10";
         }
-        if (dreamDate == null) {
-            return "Dream date is required";
-        }
-        return null; //no errors
+        return null; // no errors
     }
 
+    @Override
     public boolean isValid() {
-
-        return getValidationError() == null;
+        if (Validatable.isNullOrBlank(title)) return false;
+        if (dreamDate == null) return false;
+        if (durationMinutes <= 0 || durationMinutes > 180) return false;
+        if (moodScore < 1 || moodScore > 10) return false;
+        return true;
     }
 
     @Override
